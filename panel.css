@@ -69,3 +69,10 @@ details.att summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:8px;align-ite
 /* every round profile photo stays inside its circle, even tall or wide pictures */
 .av img{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none;object-fit:cover;object-position:center top;border-radius:50%;display:block}
 .av.big{overflow:visible}.av.big .cam{z-index:2}
+
+/* organizing panel: President first and biggest, General Secretary next, then everyone else */
+.pgrid .pcard.pres{grid-column:1/-1;padding:46px 22px 40px;border-color:#7be3ee99;background:linear-gradient(160deg,#22377f,#141f4d);box-shadow:0 20px 60px #000a,0 0 70px #7be3ee30}
+.pgrid .pcard.pres h3{font-size:32px}.pgrid .pcard.pres .role{font-size:16px;padding:9px 24px}
+.pgrid .pcard.gs{grid-column:1/-1;padding:38px 20px 34px;border-color:#a78bfa88;background:linear-gradient(160deg,#1c2d6a,#121c46);box-shadow:0 16px 48px #000a,0 0 50px #a78bfa26}
+.pgrid .pcard.gs h3{font-size:26px}
+@media(min-width:700px){.pgrid .pcard.pres,.pgrid .pcard.gs{width:100%;max-width:640px;justify-self:center}}

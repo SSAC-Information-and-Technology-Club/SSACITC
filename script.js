@@ -562,10 +562,10 @@ const GORD = { teacher: 0, executive: 1, organizer: 2 };
 const GNAME = { teacher: "Teacher", executive: "Executive", organizer: "Organizer" };
 
 // ---------- community: teachers, executives, organizers ----------
-const bigCard = p => `<div class="pcard">${popPh(p, 210, true)}<h3>${esc(p.name)}</h3><span class="role">${esc(p.post)}</span>${p.term ? `<small class="term">${esc(p.term)}</small>` : ""}${socialsHtml(p) ? `<div class="socs">${socialsHtml(p)}</div>` : ""}</div>`;
+const bigCard = (p, cls = "", size = 210) => `<div class="pcard${cls}">${popPh(p, size, true)}<h3>${esc(p.name)}</h3><span class="role">${esc(p.post)}</span>${p.term ? `<small class="term">${esc(p.term)}</small>` : ""}${socialsHtml(p) ? `<div class="socs">${socialsHtml(p)}</div>` : ""}</div>`;
 const panelPage = (pg, title, lead, groups) => {
   const all = committeeList().slice().sort(byRank).filter(p => groups.includes(grp(p)));
-  const cur = all.filter(p => !p.old), old = all.filter(p => p.old), grid = (L, c) => `<div class="pgrid${c ? " old" : ""}">${L.map(bigCard).join("")}</div>`;
+  const rk = p => p.post === "President" ? 0 : p.post === "General Secretary" ? 1 : 2, cur = all.filter(p => !p.old).sort((a, b) => rk(a) - rk(b)), old = all.filter(p => p.old), grid = (L, c) => `<div class="pgrid${c ? " old" : ""}">${L.map(p => !c && p.post === "President" ? bigCard(p, " pres", 280) : !c && p.post === "General Secretary" ? bigCard(p, " gs", 240) : bigCard(p)).join("")}</div>`;
   pg.innerHTML = `<header class="ph"><h2>${title}</h2><p class="lead">${lead}</p></header>` + (all.length
     ? (cur.length ? grid(cur) : "") + (old.length ? `<h3 class="ptitle">Old panel</h3>${grid(old, 1)}` : "")
     : '<p class="muted">Members will be added here soon.</p>');
@@ -864,7 +864,7 @@ R["m-fees"] = pg => {
 };
 
 // ---------- ID cards (QR) ----------
-const qrMod = () => (qrMod.p = qrMod.p || import("./qr.js?v=3"));
+const qrMod = () => (qrMod.p = qrMod.p || import("./qr.js?v=4"));
 const rnd = n => { const a = new Uint8Array(n), al = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"; crypto.getRandomValues(a); return [...a].map(x => al[x % al.length]).join(""); };
 const qrUrl = m => `${CONFIG.siteUrl}#v=${m.sid}~${m.qr}`;
 const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
