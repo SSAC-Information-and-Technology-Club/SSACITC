@@ -77,7 +77,7 @@ const TOPIC = {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fbApp = initializeApp(CONFIG.firebase), auth = getAuth(fbApp), fs = getFirestore(fbApp);
-const PRIV = ["members", "notices", "formal", "roster", "notifs", "staff", "records", "dposts", "qall", "attlist"], PUB = ["committee", "gallery", "rank", "settings", "videos", "projects", "qa"], cache = Object.fromEntries([...PRIV, ...PUB].map(k => [k, []]));
+const PRIV = ["members", "notices", "formal", "roster", "notifs", "staff", "records", "dposts", "qall", "attlist", "feeitems"], PUB = ["committee", "gallery", "rank", "settings", "videos", "projects", "qa"], cache = Object.fromEntries([...PRIV, ...PUB].map(k => [k, []]));
 const clone = v => typeof structuredClone === "function" ? structuredClone(v) : JSON.parse(JSON.stringify(v));
 const fail = e => { console.error(e); toast(e && e.code === "permission-denied" ? "Not allowed. Please log in again." : "Could not save. Check your internet."); };
 // db.get returns a copy of the live data; db.set writes only the items that changed to Firestore.
@@ -720,7 +720,7 @@ R["p-qa"] = pg => {
 };
 
 // ---------- member: attendance and fees pages ----------
-const memStats = m => { const L = recsOf(m.id), a = L.filter(r => r.kind === "attendance"), f = L.filter(r => r.kind === "fee"), p = perf(L); return `<div class="stats"><div><b>${a.length ? Math.round(a.filter(r => r.ok).length / a.length * 100) + "%" : "—"}</b><span>Attendance</span></div><div><b>${taka(f.filter(r => !r.paid).reduce((s, r) => s + amt(r), 0))}</b><span>Fee due</span></div><div><b>${p === null ? "—" : p + "%"}</b><span>Performance</span></div></div>`; };
+const memStats = m => { const L = recsOf(m.id), a = L.filter(r => r.kind === "attendance"), f = L.filter(r => r.kind === "fee"), p = perf(L); return `<div class="stats"><div><b>${a.length ? Math.round(a.filter(r => r.ok).length / a.length * 100) + "%" : "—"}</b><span>Attendance</span></div><div><b>${taka(feeRows(m).reduce((s, r) => s + r.due, 0))}</b><span>Fee due</span></div><div><b>${p === null ? "—" : p + "%"}</b><span>Performance</span></div></div>`; };
 const mCards = [["m-attend", "check", "Attendance", "Your presence, month by month"], ["m-attlist", "list", "Attendance list", "Who attended each day"], ["m-fees", "cash", "Fees", "What you paid and what is due"], ["m-record", "file", "My record", "Tests, tasks and courses"], ["m-dept", "globe", "Department", "Updates and ranking"], ["m-notices", "file", "Notices", "Official club notices"], ["m-feed", "feed", "Club feed", "News from the panelists"], ["ranking", "trophy", "Ranking", "Top members by department"], ["m-profile", "user", "My profile", "Photo, progress and badges"], ["m-about", "globe", "About SSACITC", "Mission, vision and focus"], ["contact", "help", "Help & contact", "Ask a question"]];
 R["m-attend"] = pg => {
   const m = curM(), A = recsOf(m.id).filter(r => r.kind === "attendance"), pre = A.filter(r => r.ok).length, pct = A.length ? Math.round(pre / A.length * 100) : null, by = {};
@@ -791,9 +791,9 @@ R["p-rank"] = pg => {
 };
 
 // ---------- panelist home cards ----------
-const QACT = [["p-cards", "id", "Print ID cards", "Make and download member cards", ["members"]], ["p-scan", "scan", "Scan attendance", "Scan the QR on member cards", ["attendance"]], ["p-attlist", "list", "Attendance list", "Who attended each day", []], ["p-post", "plus", "Notice & Post", "Publish a notice or a post", ["notice"]], ["p-attend", "check", "Attendance", "Mark who attended", ["attendance"]], ["p-fees", "cash", "Fees", "Set and track fees", ["fee"]], ["p-requests", "comment", "Requests", "", ["members"]], ["p-roster", "useradd", "Add members", "", ["members"]], ["p-depts", "globe", "Members & records", "Tests, tasks and courses", ["members", "progress", "attendance", "fee"]], ["p-rank", "trophy", "Ranking", "Set member scores", ["ranking"]], ["p-qa", "help", "Questions", "Answer Contact page questions", ["qa"]], ["p-videos", "video", "Videos", "Add or remove videos", ["videos"]], ["p-projects", "file", "Projects", "Add or remove projects", ["projects"]], ["p-gallery", "img", "Gallery", "Add or delete photos", ["gallery"]], ["p-members", "search", "All members", "Check every ID and status", ["members"]], ["p-committee", "user", "Community", "Teachers, executives, organizers and access", ["admin"]], ["p-feed", "feed", "Feed", "See likes and comments", []], ["p-me", "user", "My profile", "Photo, bio and my work", []]];
+const QACT = [["p-cards", "scan", "Member QR codes", "Download the QR of every member", ["members"]], ["p-scan", "scan", "Scan attendance", "Scan the QR of a member", ["attendance"]], ["p-attlist", "list", "Attendance list", "Who attended each day", []], ["p-post", "plus", "Notice & Post", "Publish a notice or a post", ["notice"]], ["p-attend", "check", "Attendance", "Mark who attended", ["attendance"]], ["p-fees", "cash", "Fees", "Set and track fees", ["fee"]], ["p-requests", "comment", "Requests", "", ["members"]], ["p-roster", "useradd", "Add members", "", ["members"]], ["p-depts", "globe", "Members & records", "Tests, tasks and courses", ["members", "progress", "attendance", "fee"]], ["p-rank", "trophy", "Ranking", "Set member scores", ["ranking"]], ["p-qa", "help", "Questions", "Answer Contact page questions", ["qa"]], ["p-videos", "video", "Videos", "Add or remove videos", ["videos"]], ["p-projects", "file", "Projects", "Add or remove projects", ["projects"]], ["p-gallery", "img", "Gallery", "Add or delete photos", ["gallery"]], ["p-members", "search", "All members", "Check every ID and status", ["members"]], ["p-committee", "user", "Community", "Teachers, executives, organizers and access", ["admin"]], ["p-feed", "feed", "Feed", "See likes and comments", []], ["p-me", "user", "My profile", "Photo, bio and my work", []]];
 const qactHtml = pend => QACT.filter(a => !a[4].length || a[4].some(k => k === "admin" ? authState.admin : can(k))).map(a => `<a href="#${a[0]}">${ic(a[1])}<b>${a[2]}</b><small>${a[0] === "p-requests" ? pend + " waiting for review" : a[0] === "p-roster" ? db.get("roster").length + " in the member list" : a[3]}</small></a>`).join("");
-// ======================= v3: ID cards, attendance list, fees & attendance upgrade, social links, birthdays =======================
+// ======================= v3: QR codes, attendance list, fees & attendance upgrade, social links, birthdays =======================
 CONFIG.siteUrl = "https://ssacitc.github.io/SSACITC/";
 Object.assign(P, {
   yt: '<path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><path d="m9.75 15.02 5.75-3.27-5.75-3.27z"/>',
@@ -845,109 +845,159 @@ const attListPage = pg => {
 };
 R["m-attlist"] = R["p-attlist"] = attListPage;
 
-// ---------- member fees, month by month ----------
-let mfY = null;
+// ---------- fees: one plan for the whole club, dues from the 1st of each month, money receipts ----------
 const isMonthKey = k => /^\d{4}-\d{2}$/.test(String(k));
+const tk = n => "Tk " + (Math.round((+n || 0) * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const ymOf = (y, mo) => `${y}-${String(mo + 1).padStart(2, "0")}`;
+const nowYm = () => { const d = new Date(); return ymOf(d.getFullYear(), d.getMonth()); };
+const ymList = (a, b) => { const out = []; if (!a || a > b) return out; let [y, m] = a.split("-").map(Number); const [y2, m2] = b.split("-").map(Number); while (y < y2 || (y === y2 && m <= m2)) { out.push(ymOf(y, m - 1)); m++; if (m > 12) { m = 1; y++; } } return out; };
+const ymLabel = ym => `${MON[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`;
+const planDoc = () => db.get("feeitems").find(x => x.id === "plan") || { id: "plan", kind: "plan", plan: [] };
+const monthFee = ym => { let a = null; (planDoc().plan || []).slice().sort((x, y) => x.from.localeCompare(y.from)).forEach(p => { if (p.from <= ym) a = +p.amount; }); return a; };
+const extraFees = () => db.get("feeitems").filter(x => x.kind === "other");
+const joinYm = m => { const d = new Date(m.at || Date.now()); return ymOf(d.getFullYear(), d.getMonth()); };
+const refOf = r => (r.rec && (r.rec.ref || String(r.rec.paidAt || r.rec.at || "").slice(-7))) || "";
+// every fee line of one member: monthly fees (due from the 1st), fees added for everyone, and old records
+function feeRows(m) {
+  const recs = recsOf(m.id).filter(r => r.kind === "fee"), byKey = {}; recs.forEach(r => { byKey[r.title] = r; });
+  const plan = planDoc().plan || [], first = plan.length ? plan.map(p => p.from).sort()[0] : null, start = joinYm(m), from = first ? (first > start ? first : start) : null;
+  const keys = new Set(from ? ymList(from, nowYm()) : []); recs.forEach(r => { if (isMonthKey(r.title)) keys.add(r.title); });
+  const rows = [...keys].sort().map(ym => { const r = byKey[ym], pf = monthFee(ym), isPaid = !!(r && r.paid), fee = isPaid && r.fee != null ? +r.fee : (pf != null ? pf : (r ? amt(r) : 0)), paid = isPaid ? (r.pay != null ? +r.pay : fee) : 0;
+    return { key: ym, kind: "month", ym, year: +ym.slice(0, 4), label: `Monthly fee · ${ymLabel(ym)}`, fee, waiver: 0, paid, due: isPaid ? 0 : fee, status: isPaid ? "paid" : "due", rec: r, date: ym + "-01" }; });
+  extraFees().forEach(x => { if ((m.at || 0) > new Date(x.at || 0).getTime() + 864e5) return; const r = byKey["x_" + x.id], isPaid = !!(r && r.paid), fee = isPaid && r.fee != null ? +r.fee : +x.amount;
+    rows.push({ key: "x_" + x.id, kind: "extra", year: +String(x.date || "").slice(0, 4) || new Date(x.at || Date.now()).getFullYear(), label: x.title, fee, waiver: 0, paid: isPaid ? (r.pay != null ? +r.pay : fee) : 0, due: isPaid ? 0 : fee, status: isPaid ? "paid" : "due", rec: r, date: x.date || "" }); });
+  recs.forEach(r => { if (isMonthKey(r.title) || /^x_/.test(r.title)) return; const fee = amt(r); rows.push({ key: r.title, kind: "old", year: new Date(r.at || Date.now()).getFullYear(), label: r.title, fee, waiver: 0, paid: r.paid ? fee : 0, due: r.paid ? 0 : fee, status: r.paid ? "paid" : "due", rec: r, date: "" }); });
+  return rows;
+}
+function markFeePaid(m, row, ref) {
+  const L = db.get("records"), i = L.findIndex(r => r.sid === m.id && r.kind === "fee" && r.title === row.key), base = i >= 0 ? L[i] : { id: `fee_${row.key}_${m.id}`, sid: m.id, kind: "fee", title: row.key, at: Date.now() };
+  const r = { ...base, label: row.label, fee: row.fee, pay: row.fee, amount: String(row.fee), paid: true, paidAt: Date.now(), by: curP().name, ref: ref || String(Math.floor(1e6 + Math.random() * 9e6)), date: row.date || "" };
+  if (i >= 0) L[i] = r; else L.push(r); db.set("records", L); return r;
+}
+function unmarkFee(m, row) { const L = db.get("records"); if (row.kind === "old") { const i = L.findIndex(r => r.sid === m.id && r.kind === "fee" && r.title === row.key); if (i >= 0) { L[i] = { ...L[i], paid: false }; db.set("records", L); } } else db.set("records", L.filter(r => !(r.sid === m.id && r.kind === "fee" && r.title === row.key))); }
+const numWords = n => { n = Math.round(n); if (!n) return "zero"; const a = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"], b = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]; const f = x => x < 20 ? a[x] : x < 100 ? b[Math.floor(x / 10)] + (x % 10 ? "-" + a[x % 10] : "") : a[Math.floor(x / 100)] + " hundred" + (x % 100 ? " and " + f(x % 100) : ""); const p = [], cr = Math.floor(n / 1e7), lk = Math.floor(n % 1e7 / 1e5), th = Math.floor(n % 1e5 / 1e3), rest = n % 1e3; if (cr) p.push(f(cr) + " crore"); if (lk) p.push(f(lk) + " lakh"); if (th) p.push(f(th) + " thousand"); if (rest) p.push(f(rest)); return p.join(", "); };
+function closeReceipt() { const r = $("#rcpt"); if (r) r.remove(); }
+function showReceipt(m, ref) {
+  const all = feeRows(m), L = all.filter(r => r.status === "paid" && r.rec && refOf(r) === ref); if (!L.length) return toast("Receipt not found");
+  const at = new Date(L[0].rec.paidAt || L[0].rec.at || Date.now()), tot = L.reduce((s, r) => s + r.paid, 0), due = all.reduce((s, r) => s + r.due, 0), D = d => d.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+  closeReceipt(); const o = document.createElement("div"); o.id = "rcpt";
+  o.innerHTML = `<div class="rbox"><button class="rx" aria-label="Close">×</button><div class="rpaper"><div class="rtop"><span class="rbadge">MONEY RECEIPT</span><span>Member Copy</span></div>
+  <div class="rhead"><img src="logo.jpg" alt=""><div><h2>SSAC Information and Technology Club</h2><div class="rs">Safiuddin Sarker Academy &amp; College</div><small>Auchpara, Nishat Nagar, Tongi, Gazipur-1711</small></div></div>
+  <table class="rinfo"><tr><td>Date</td><td>: ${D(at)}</td><td>Ref. No</td><td>: ${esc(ref)}</td></tr><tr><td>Name</td><td>: <b>${esc(m.name)}</b></td><td>Member ID</td><td>: <b>${esc(m.sid)}</b></td></tr><tr><td>Class</td><td>: ${esc(m.cls)}</td><td>Department</td><td>: ${esc(deptOf(m))}</td></tr><tr><td>Roll Number</td><td>: ${esc(m.roll)}</td><td>Section</td><td>: ${esc(m.learn || "")}</td></tr></table>
+  <table class="rtab"><thead><tr><th>SI</th><th>Particular</th><th>Fee</th><th>Waiver</th><th>Paid</th></tr></thead><tbody>${L.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.label)}</td><td>${r.fee}</td><td>${r.waiver}</td><td>${r.paid}</td></tr>`).join("")}<tr class="rt"><td colspan="4">Total</td><td>${tot}</td></tr></tbody></table>
+  <p class="rw">In words: ${numWords(tot)} Tk</p><p><b>Total Due:</b> ${due} Tk</p><p>Collected by: ${esc(L[0].rec.by || "a panelist")}</p><p>Print Date: ${at.toLocaleString("en-GB")} (printed ${new Date().toLocaleString("en-GB")})</p><p class="rnb">N.B: Fees are non-refundable.</p></div>
+  <div class="btns row"><button class="btn primary sm" id="rpPrint">Print / Save as PDF</button></div></div>`;
+  document.body.appendChild(o); o.onclick = e => { if (e.target === o || e.target.closest(".rx")) closeReceipt(); };
+  $("#rpPrint").onclick = () => { document.body.classList.add("rp"); window.print(); setTimeout(() => document.body.classList.remove("rp"), 800); };
+}
+// ----- member: General view and Classic view -----
+let feeView = "general"; try { feeView = localStorage.getItem("feeView") === "classic" ? "classic" : "general"; } catch (e) {}
+let mfY = null, mfTab = "due", mfCT = "m";
 R["m-fees"] = pg => {
-  const m = curM(), F = recsOf(m.id).filter(r => r.kind === "fee"), now = new Date(); mfY = mfY || now.getFullYear();
-  const mon = {}; F.forEach(r => { if (isMonthKey(r.title)) mon[r.title] = r; }); const other = F.filter(r => !isMonthKey(r.title));
-  const ym = i => `${mfY}-${String(i + 1).padStart(2, "0")}`; let yP = 0, yD = 0, nP = 0, nD = 0;
-  const grid = MON.map((n, i) => { const r = mon[ym(i)]; if (r) { if (r.paid) { yP += amt(r); nP++; } else { yD += amt(r); nD++; } } return `<div class="mo ${r ? (r.paid ? "paid" : "due") : "none"}"><b>${n.slice(0, 3)}</b><span>${r ? taka(amt(r)) : "—"}</span><em>${r ? (r.paid ? "Paid" : "Due") : "No fee"}</em>${r && r.paid && r.paidAt ? `<small>${new Date(r.paidAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</small>` : ""}</div>`; }).join("");
-  const allDue = F.filter(r => !r.paid), allPaid = F.filter(r => r.paid);
-  pg.innerHTML = `<header class="ph"><h2>My fees</h2><p class="lead">Your club fee for every month. The treasurer sets it and marks it paid. Pay the due amount to a panelist.</p></header>
-  <div class="panel"><div class="two"><label>Year${selYear("mfY", mfY, yearsFrom(Object.keys(mon).map(k => +k.slice(0, 4))))}</label><label>&nbsp;<span class="chip ${nD ? "rejected" : "approved"}">${nD ? nD + " month(s) due" : "All clear"}</span></label></div>
-  <div class="stats"><div><b>${taka(yP)}</b><span>Paid in ${mfY}</span></div><div><b>${taka(yD)}</b><span>Due in ${mfY}</span></div><div><b>${nP}/${nP + nD}</b><span>Months paid</span></div></div><div class="mgrid">${grid}</div></div>
-  <div class="panel"><h3>All time</h3><div class="stats"><div><b>${taka(allPaid.reduce((s, r) => s + amt(r), 0))}</b><span>Total paid</span></div><div><b>${taka(allDue.reduce((s, r) => s + amt(r), 0))}</b><span>Total due</span></div><div><b>${allDue.length}</b><span>Months due</span></div></div></div>
-  ${allDue.length ? `<div class="panel"><h3>Months you still owe</h3>${allDue.sort((a, b) => String(b.title).localeCompare(String(a.title))).map(r => `<p class="msg"><b>${monthLabel(r.title)}</b> <span class="chip rejected">Due</span> ${esc(r.amount ? taka(amt(r)) : "")}</p>`).join("")}</div>` : ""}
-  ${other.length ? `<div class="panel"><h3>Other fees</h3>${other.map(r => `<p class="msg"><b>${esc(r.title)}</b> <span class="chip ${r.paid ? "approved" : "rejected"}">${r.paid ? "Paid" : "Due"}</span> ${esc(r.amount || "")}</p>`).join("")}</div>` : ""}`;
-  $("#mfY").onchange = e => { mfY = +e.target.value; R["m-fees"](pg); };
+  const m = curM(), now = new Date(); mfY = mfY || now.getFullYear();
+  const all = feeRows(m), yrs = yearsFrom(all.map(r => r.year)), rows = all.filter(r => r.year === mfY), sum = k => rows.reduce((s, r) => s + r[k], 0);
+  const tFee = sum("fee"), tW = sum("waiver"), tPaid = sum("paid"), tDue = sum("due"), pct = tFee ? Math.round(tPaid / tFee * 100) : 0, dueRows = rows.filter(r => r.status === "due"), paidRows = rows.filter(r => r.status === "paid" && r.rec), extraRows = rows.filter(r => r.kind !== "month"), otherYearDue = all.filter(r => r.year !== mfY).reduce((s, r) => s + r.due, 0), yr = selYear("mfY", mfY, yrs);
+  const hist = []; const seen = {}; paidRows.forEach(r => { const k = refOf(r); if (!seen[k]) { seen[k] = { ref: k, at: r.rec.paidAt || r.rec.at, items: [] }; hist.push(seen[k]); } seen[k].items.push(r); }); hist.sort((a, b) => (b.at || 0) - (a.at || 0));
+  const D = t => t ? new Date(t).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+  if (feeView === "classic") {
+    const head = mfCT === "m"
+      ? `<h4 class="clx">PAYMENTS (MONTH WISE):</h4><div class="sc"><table class="clTab"><thead><tr><th>SI</th><th>Month Name [Payment]</th><th>Payable Amt.</th><th>Paid Amt.</th><th>Scholarship</th><th>Due Amt.</th><th>Receipt</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.kind === "month" ? ymLabel(r.ym).replace(" ", ", ") : r.label)}</b></td><td>${r.fee}</td><td>${r.paid}</td><td>${r.waiver}</td><td class="${r.due ? "bad" : "ok"}">Tk. <b>${r.due}</b></td><td>${r.status === "paid" && r.rec ? `<a data-rc="${esc(refOf(r))}">Receipt</a>` : ""}</td></tr>`).join("") || '<tr><td colspan="7">No fees yet.</td></tr>'}<tr class="tot"><td></td><td></td><td>Total Payable:<br><b class="bl">${tFee}</b></td><td>Total Paid:<br><b class="gr">${tPaid}</b></td><td>Total Scholarship:<br><b>${tW}</b></td><td>Total Due:<br><b class="bad">${tDue}</b></td><td></td></tr></tbody></table></div><small>Showing 1 to ${rows.length} of ${rows.length} entries</small>`
+      : `<h4 class="clx">PAYMENT HISTORY:</h4><div class="sc"><table class="clTab"><thead><tr><th>SI</th><th>Date</th><th>Ref. No</th><th>Particulars</th><th>Amount</th><th>Receipt</th></tr></thead><tbody>${hist.map((h, i) => `<tr><td>${i + 1}</td><td>${D(h.at)}</td><td>${esc(h.ref)}</td><td>${h.items.map(r => esc(r.label)).join("<br>")}</td><td><b>${h.items.reduce((s, r) => s + r.paid, 0)}</b></td><td><a data-rc="${esc(h.ref)}">Receipt</a></td></tr>`).join("") || '<tr><td colspan="6">No payments yet.</td></tr>'}</tbody></table></div>`;
+    pg.innerHTML = `<div class="cls"><div class="clh"><b>MY PAYMENTS</b><button class="clb" id="fvG">◀ Back</button></div><div class="clt"><button class="${mfCT === "m" ? "on" : ""}" data-ct="m">Monthly Payments</button><button class="${mfCT === "h" ? "on" : ""}" data-ct="h">Payment History</button><span class="cly">${yr}</span></div>${head}</div>`;
+  } else {
+    const chips = MON.map((n, i) => { const r = rows.find(x => x.kind === "month" && x.ym === ymOf(mfY, i)); return `<div class="fchip ${r ? r.status : "none"}"><b>${n.slice(0, 3)}</b><span>${r ? (r.status === "paid" ? "✓" : "!") : ""}</span><small>${r ? tk(r.status === "paid" ? r.paid : r.fee).replace(".00", "") + (r.status === "paid" ? " paid" : " due") : "No fee"}</small></div>`; }).join("");
+    const tabBtn = (k, t, n) => `<button class="${mfTab === k ? "on" : ""}" data-ft="${k}">${t} <i>${n}</i></button>`;
+    const panel = mfTab === "due"
+      ? `<div class="fpanel"><h3>Fees to pay</h3>${dueRows.length ? dueRows.map(r => `<div class="frow2"><span><b>${esc(r.label)}</b><small>Due on ${r.date ? D(r.date) : "—"}</small></span><b class="bad">${tk(r.due)}</b></div>`).join("") + `<p class="muted small">Pay the amount in cash to the treasurer or any panelist. They will mark it Paid and your receipt appears here.</p>` : '<p class="muted">You have no due. Thank you!</p>'}</div>`
+      : mfTab === "history"
+      ? `<div class="fpanel"><h3>Payment history</h3>${hist.map(h => `<div class="frow2"><span><b>${h.items.map(r => esc(r.label)).join(", ")}</b><small>${D(h.at)} · Ref ${esc(h.ref)}</small></span><span class="fr"><b>${tk(h.items.reduce((s, r) => s + r.paid, 0))}</b><a class="rcl" data-rc="${esc(h.ref)}">Receipt</a></span></div>`).join("") || '<p class="muted">No payments yet.</p>'}</div>`
+      : `<div class="fpanel"><h3>Other fees</h3>${extraRows.map(r => `<div class="frow2"><span><b>${esc(r.label)}</b><small>${r.date ? D(r.date) : ""}</small></span><span class="fr"><b>${tk(r.fee)}</b><em class="st ${r.status}">${r.status === "paid" ? "Paid" : "Due"}</em></span></div>`).join("") || '<p class="muted">No other fees.</p>'}</div>`;
+    pg.innerHTML = `<header class="ph"><div class="crumb">Finance / Club fees</div><div class="fhead"><h2>Fees &amp; payments</h2><div class="fctl"><span class="chip">Session: January–December ${mfY}</span><button class="btn ghost sm" id="fvC">${ic("list")} Classic view</button></div></div></header>
+    <div class="fx-hero"><div class="fx-top"><span>Outstanding balance</span><span class="fbadge ${tDue ? "bad" : "ok"}">${tDue ? dueRows.length + " due" : "✓ No dues"}</span></div><div class="fx-big">${tk(tDue)}</div><p>${tDue ? "Please pay your due fees to a panelist. They will mark it paid." : "Nothing to pay now. Your account is up to date."}${otherYearDue ? ` You also have ${tk(otherYearDue)} due in another year.` : ""}</p><div class="fx-sp"><span>Session paid</span><b>${pct}% · ${tk(tPaid)} of ${tk(tFee)} net</b></div><div class="fx-bar"><i style="width:${pct}%"></i></div></div>
+    <div class="fcards"><div><span>Total fees<small>January–December ${mfY}</small></span><b>${tk(tFee)}</b></div><div><span>Discount / waiver<small>${tW ? "Applied" : "None"}</small></span><b class="gr">${tk(tW)}</b></div><div><span>Total paid<small>${rows.filter(r => r.status === "paid").length} fee(s) settled</small></span><b>${tk(tPaid)}</b></div></div>
+    <div class="fx-year"><label>Session year ${yr}</label></div><div class="fchips">${chips}</div>
+    <div class="ftabs">${tabBtn("due", "Due &amp; pay", dueRows.length)}${tabBtn("history", "Payment history", hist.length)}${tabBtn("other", "Other fees", extraRows.length)}</div>${panel}
+    <div class="fpanel"><h3>Fee statement</h3><small class="muted">January–December ${mfY}</small><div class="sc"><table class="fxTab"><thead><tr><th>Month</th><th>Fees</th><th>Waiver</th><th>Paid</th><th>Due</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.kind === "month" ? MON[+r.ym.slice(5) - 1] : r.label)}</b></td><td>${r.fee.toFixed(2)}</td><td>${r.waiver.toFixed(2)}</td><td>${r.paid.toFixed(2)}</td><td>${r.due.toFixed(2)}</td><td><em class="st ${r.status}">${r.status === "paid" ? "Paid" : "Due"}</em></td><td>${r.status === "paid" && r.rec ? `<a class="rcl" data-rc="${esc(refOf(r))}">Receipt</a>` : ""}</td></tr>`).join("") || '<tr><td colspan="7">No fees yet.</td></tr>'}<tr class="tot"><td>Total</td><td>${tFee.toFixed(2)}</td><td>${tW.toFixed(2)}</td><td>${tPaid.toFixed(2)}</td><td>${tDue.toFixed(2)}</td><td></td><td></td></tr></tbody></table></div></div>
+    <div class="fpanel"><h3>Payment summary</h3>${tDue ? `<div class="fsum bad"><b>${tk(tDue)} is due.</b><br><small>Pay a panelist, then see the receipt in Payment history.</small></div>` : `<div class="fsum ok"><b>✓ All fees are paid.</b><br><small>Your receipts are in Payment history.</small></div>`}</div>`;
+  }
+  pg.onclick = e => { const rc = e.target.closest("[data-rc]"), ft = e.target.closest("[data-ft]"), ct = e.target.closest("[data-ct]"), v = e.target.closest("#fvC, #fvG");
+    if (rc) showReceipt(m, rc.dataset.rc); else if (ft) { mfTab = ft.dataset.ft; R["m-fees"](pg); } else if (ct) { mfCT = ct.dataset.ct; R["m-fees"](pg); } else if (v) { feeView = v.id === "fvC" ? "classic" : "general"; try { localStorage.setItem("feeView", feeView); } catch (er) {} R["m-fees"](pg); } };
+  const ys = $("#mfY"); if (ys) ys.onchange = e => { mfY = +e.target.value; R["m-fees"](pg); };
+};
+// ----- panelist / admin: set fees once for everyone, then mark each member Paid -----
+let pfY = null, pfM = null, pfItem = "month", pfQ = "", pfD = "all";
+R["p-fees"] = pg => {
+  const now = new Date(); pfY = pfY || now.getFullYear(); pfM = pfM === null ? now.getMonth() : pfM;
+  const ym = ymOf(pfY, pfM), plan = (planDoc().plan || []).slice().sort((a, b) => a.from.localeCompare(b.from)), ex = extraFees().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  if (pfItem !== "month" && !ex.some(x => "x_" + x.id === pfItem)) pfItem = "month";
+  const key = pfItem === "month" ? ym : pfItem, q = pfQ.toLowerCase();
+  const ms = members().filter(m => m.status === "approved" && (pfD === "all" || deptOf(m) === pfD) && (!q || `${m.name} ${m.sid} ${m.roll}`.toLowerCase().includes(q))).sort(byName);
+  const list = ms.map(m => ({ m, row: feeRows(m).find(r => r.key === key) })), liable = list.filter(x => x.row), paidN = liable.filter(x => x.row.status === "paid").length, got = liable.reduce((s, x) => s + x.row.paid, 0), owe = liable.reduce((s, x) => s + x.row.due, 0);
+  const curFee = monthFee(ym), future = pfItem === "month" && ym > nowYm();
+  pg.innerHTML = `<header class="ph"><h2>Fees</h2><p class="lead">Set the monthly fee once and it is due for every member on the 1st of each month. Add other fees once for everyone. Then tap Due to mark a member Paid.</p></header>
+  <div class="panel form"><div class="two"><label>Year${selYear("pfY", pfY, yearsFrom([now.getFullYear() - 1, now.getFullYear() + 1, pfY]))}</label><label>Month${selMonth("pfMo", pfM)}</label></div></div>
+  <form id="mfF" class="panel form"><h3>Monthly fee</h3><p class="muted small">${curFee === null ? "No monthly fee is set for " + ymLabel(ym) + "." : "Now: " + tk(curFee) + " for " + ymLabel(ym) + "."} It becomes due for every member on the 1st of each month, starting from the month you choose above.</p><label>Monthly fee (Tk) from ${ymLabel(ym)}<input name="amt" type="number" min="1" max="100000" required value="${curFee === null ? "" : curFee}"></label><button class="btn primary">Set monthly fee</button>${plan.length ? `<div class="plist">${plan.map(p => `<p class="msg">From <b>${ymLabel(p.from)}</b> · ${tk(p.amount)} <button data-pr="${p.from}" aria-label="Remove">${ic("trash")}</button></p>`).join("")}</div>` : ""}</form>
+  <form id="xfF" class="panel form"><h3>Add a fee for everyone</h3><label>Fee name<input name="title" required maxlength="60" placeholder="e.g. T-shirt, Trip, Registration"></label><div class="two"><label>Amount (Tk)<input name="amt" type="number" min="1" max="100000" required></label><label>Due date<input name="date" type="date" value="${todayStr()}" required></label></div><button class="btn primary">Add fee</button>${ex.length ? `<div class="plist">${ex.map(x => `<p class="msg"><b>${esc(x.title)}</b> · ${tk(x.amount)} <small class="muted">${esc(x.date || "")}</small> <button data-xr="${x.id}" aria-label="Delete">${ic("trash")}</button></p>`).join("")}</div>` : ""}</form>
+  <div class="panel form"><h3>Collect</h3><label>Which fee?<select id="pfI"><option value="month" ${pfItem === "month" ? "selected" : ""}>Monthly fee · ${ymLabel(ym)}${curFee === null ? " (not set)" : " (" + tk(curFee) + ")"}</option>${ex.map(x => `<option value="x_${x.id}" ${pfItem === "x_" + x.id ? "selected" : ""}>${esc(x.title)} (${tk(x.amount)})</option>`).join("")}</select></label>
+  <div class="two"><label>Department<select id="pfD"><option value="all">All</option>${Object.keys(CONFIG.depts).map(d => `<option ${pfD === d ? "selected" : ""}>${d}</option>`).join("")}</select></label><label class="srch">${ic("search")}<input id="pfQ" placeholder="Name, ID or roll" value="${esc(pfQ)}"></label></div>
+  <div class="stats"><div><b>${paidN}/${liable.length}</b><span>Paid</span></div><div><b>${tk(got).replace(".00", "")}</b><span>Collected</span></div><div><b>${tk(owe).replace(".00", "")}</b><span>Still due</span></div></div></div>
+  ${future ? '<p class="muted">This month has not started yet. Dues begin on the 1st.</p>' : ""}
+  ${list.map(({ m, row }) => `<div class="frow"><span class="av sm">${picOf(m)}</span><span class="fn"><b>${esc(m.name)}</b><small class="muted">Roll ${esc(m.roll)} · ID ${esc(m.sid)} · Class ${esc(m.cls)}</small></span>${row && !future ? `<span class="fa">${tk(row.fee).replace(".00", "")}</span><button class="pst ${row.status}" data-k="${esc(m.id)}">${row.status === "paid" ? "Paid ✓" : "Due"}</button>${row.status === "paid" ? `<a class="rcl" data-rc="${esc(m.id)}|${esc(refOf(row))}">Receipt</a>` : ""}` : `<span class="muted small">${future ? "Not yet" : "No fee"}</span>`}</div>`).join("") || '<p class="muted">No members found.</p>'}`;
+  const redraw = () => R["p-fees"](pg);
+  $("#pfY").onchange = e => { pfY = +e.target.value; redraw(); }; $("#pfMo").onchange = e => { pfM = +e.target.value; redraw(); }; $("#pfI").onchange = e => { pfItem = e.target.value; redraw(); }; $("#pfD").onchange = e => { pfD = e.target.value; redraw(); };
+  $("#pfQ").oninput = e => { pfQ = e.target.value; redraw(); const i = $("#pfQ"); i.focus(); i.setSelectionRange(99, 99); };
+  $("#mfF").onsubmit = e => { e.preventDefault(); const a = Math.round(+new FormData(e.target).get("amt")); if (!(a > 0)) return toast("Enter the amount"); const P = (planDoc().plan || []).filter(p => p.from !== ym); P.push({ from: ym, amount: a }); P.sort((x, y) => x.from.localeCompare(y.from)); db.set("feeitems", [...db.get("feeitems").filter(x => x.id !== "plan"), { id: "plan", kind: "plan", plan: P, at: Date.now(), by: curP().name }]); toast("Monthly fee set"); redraw(); };
+  $("#xfF").onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)), a = Math.round(+d.amt); if (!(a > 0) || !d.title.trim()) return toast("Fill the fee name and amount"); db.set("feeitems", [...db.get("feeitems"), { id: uid(), kind: "other", title: d.title.trim().slice(0, 60), amount: a, date: d.date, at: Date.now(), by: curP().name }]); toast("Fee added for everyone"); redraw(); };
+  pg.onclick = e => { const pr = e.target.closest("[data-pr]"), xr = e.target.closest("[data-xr]"), k = e.target.closest("[data-k]"), rc = e.target.closest("[data-rc]");
+    if (pr) { if (confirm("Remove this monthly fee step?")) { const P = (planDoc().plan || []).filter(p => p.from !== pr.dataset.pr); db.set("feeitems", [...db.get("feeitems").filter(x => x.id !== "plan"), { id: "plan", kind: "plan", plan: P, at: Date.now(), by: curP().name }]); redraw(); } }
+    else if (xr) { if (confirm("Delete this fee? Payments already marked for it will be removed too.")) { const id = xr.dataset.xr; db.set("records", db.get("records").filter(r => !(r.kind === "fee" && r.title === "x_" + id))); db.set("feeitems", db.get("feeitems").filter(x => x.id !== id)); if (pfItem === "x_" + id) pfItem = "month"; redraw(); } }
+    else if (k) { const x = list.find(v => v.m.id === k.dataset.k); if (!x || !x.row) return; if (x.row.status === "due") { markFeePaid(x.m, x.row); toast(`${x.m.name}: paid`); } else if (confirm(`Mark ${x.m.name} as Due again?`)) unmarkFee(x.m, x.row); redraw(); }
+    else if (rc) { const [mid, ref] = rc.dataset.rc.split("|"), mm = members().find(v => v.id === mid); if (mm) showReceipt(mm, ref); } };
 };
 
-// ---------- ID cards (QR) ----------
+// ---------- member QR codes: download only (the club makes its own ID cards) ----------
 const qrMod = () => (qrMod.p = qrMod.p || import("./qr.js?v=4"));
 const rnd = n => { const a = new Uint8Array(n), al = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"; crypto.getRandomValues(a); return [...a].map(x => al[x % al.length]).join(""); };
 const qrUrl = m => `${CONFIG.siteUrl}#v=${m.sid}~${m.qr}`;
-const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
-const fitText = (c, t, x, y, maxW, size, weight, color) => { let s = size; do { c.font = `${weight} ${s}px Manrope, "Noto Sans Bengali", Arial, sans-serif`; s -= 2; } while (c.measureText(t).width > maxW && s > 14); c.fillStyle = color; c.fillText(t, x, y); };
-const CW = 1011, CH = 638; // 85.6 x 54 mm at 300 dpi
-async function drawCard(m, side) {
-  await Promise.race([document.fonts.load("700 30px Manrope"), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
-  const cv = document.createElement("canvas"); cv.width = CW; cv.height = CH; const c = cv.getContext("2d"), logo = await loadImg("logo.jpg");
-  const g = c.createLinearGradient(0, 0, CW, CH); g.addColorStop(0, "#0a1030"); g.addColorStop(1, "#1d2f78"); c.fillStyle = g; c.fillRect(0, 0, CW, CH);
-  c.fillStyle = "#7be3ee18"; c.beginPath(); c.arc(CW - 60, 40, 260, 0, 7); c.fill(); c.fillStyle = "#a78bfa18"; c.beginPath(); c.arc(80, CH + 20, 240, 0, 7); c.fill();
-  const lg = (x, y, r) => { if (!logo) return; c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip(); c.drawImage(logo, x - r, y - r, r * 2, r * 2); c.restore(); c.strokeStyle = "#7be3ee"; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); };
-  c.textBaseline = "alphabetic";
-  if (side === "back") {
-    lg(CW / 2, 150, 90); c.textAlign = "center";
-    fitText(c, "SSAC Information and Technology Club", CW / 2, 300, 880, 46, 800, "#fff");
-    fitText(c, "Safiuddin Sarker Academy and College, Tongi, Gazipur", CW / 2, 350, 880, 30, 600, "#9fb0d8");
-    c.fillStyle = "#7be3ee"; c.fillRect(CW / 2 - 90, 380, 180, 4);
-    fitText(c, "This is an SSACITC member card.", CW / 2, 440, 880, 32, 700, "#fff");
-    fitText(c, "Scan the QR code on the front to check it.", CW / 2, 485, 880, 28, 500, "#b9c6ee");
-    fitText(c, "Contact: " + (CONFIG.execPhone || "01912189670"), CW / 2, 545, 880, 34, 800, "#7be3ee");
-    fitText(c, "ssacitc.github.io/SSACITC", CW / 2, 590, 880, 28, 600, "#9fb0d8"); return cv;
-  }
-  c.fillStyle = "#7be3ee"; c.fillRect(0, 0, 14, CH); lg(100, 90, 52); c.textAlign = "left";
-  fitText(c, "SSAC INFORMATION & TECHNOLOGY CLUB", 175, 82, 800, 34, 800, "#fff"); fitText(c, "MEMBER ID CARD", 175, 124, 600, 26, 700, "#7be3ee");
-  c.strokeStyle = "#7be3ee55"; c.lineWidth = 2; c.beginPath(); c.moveTo(48, 160); c.lineTo(CW - 48, 160); c.stroke();
-  const ph = await loadImg(sImg(m.photo)); rr(c, 48, 190, 240, 300, 26); c.save(); c.clip(); if (ph) { const k = Math.max(240 / ph.width, 300 / ph.height), w = ph.width * k, h = ph.height * k; c.drawImage(ph, 48 + (240 - w) / 2, 190 + (300 - h) / 2, w, h); } else { c.fillStyle = "#223472"; c.fillRect(48, 190, 240, 300); c.fillStyle = "#7be3ee"; c.font = "800 110px Manrope, Arial, sans-serif"; c.textAlign = "center"; c.fillText(ini(m.name) || "?", 168, 375); c.textAlign = "left"; } c.restore();
-  c.strokeStyle = "#7be3ee"; c.lineWidth = 4; rr(c, 48, 190, 240, 300, 26); c.stroke();
-  fitText(c, m.name, 325, 235, 430, 46, 800, "#fff"); fitText(c, "ID  " + m.sid, 325, 295, 430, 40, 800, "#7be3ee");
-  fitText(c, `Class ${m.cls}  ·  Roll ${m.roll}`, 325, 345, 430, 30, 600, "#dfe7ff"); fitText(c, `${deptOf(m)}`, 325, 392, 430, 28, 600, "#b9c6ee"); fitText(c, `${m.learn || ""}`, 325, 432, 430, 26, 500, "#9fb0d8");
-  c.fillStyle = "#fff"; rr(c, 745, 180, 235, 235, 20); c.fill(); const { qrDraw } = await qrMod(); qrDraw(c, qrUrl(m), 752, 187, 221, "#0a1030", "#fff", 2, "M");
-  c.textAlign = "center"; fitText(c, "Scan to verify", 862, 452, 230, 26, 700, "#9fb0d8"); c.textAlign = "left";
-  c.fillStyle = "#ffffff12"; c.fillRect(0, CH - 70, CW, 70); fitText(c, "Safiuddin Sarker Academy and College  ·  ssacitc.github.io/SSACITC", 48, CH - 26, 920, 24, 600, "#9fb0d8"); return cv;
-}
 const blobOf = (cv, type = "image/png", q) => new Promise(r => cv.toBlob(r, type, q));
 const dl = (blob, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
-const makePdf = pages => {
-  const enc = new TextEncoder(), parts = [], offs = []; let len = 0; const push = x => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
-  push("%PDF-1.4\n"); const add = (n, fn) => { offs[n] = len; push(`${n} 0 obj\n`); fn(); push("endobj\n"); }, N = pages.length, W = 595.28, H = 841.89;
-  add(1, () => push("<< /Type /Catalog /Pages 2 0 R >>\n")); add(2, () => push(`<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + 3 * i} 0 R`).join(" ")}] /Count ${N} >>\n`));
-  pages.forEach((p, i) => { const pn = 3 + 3 * i, cs = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
-    add(pn, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${pn + 2} 0 R >> >> /Contents ${pn + 1} 0 R >>\n`));
-    add(pn + 1, () => push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream\n`));
-    add(pn + 2, () => { push(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.data.length} >>\nstream\n`); push(p.data); push("\nendstream\n"); }); });
-  const xr = len, total = 3 + 3 * N; push(`xref\n0 ${total}\n0000000000 65535 f \n`); for (let n = 1; n < total; n++) push(String(offs[n]).padStart(10, "0") + " 00000 n \n");
-  push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`); return new Blob(parts, { type: "application/pdf" });
+const safeName = s => String(s || "").normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "member";
+const qrFile = m => `${safeName(m.roll)}_${safeName(m.name)}_${m.sid}.png`;
+async function qrCanvas(m, px = 900) { const { qrDraw } = await qrMod(); const cv = document.createElement("canvas"); cv.width = cv.height = px; qrDraw(cv.getContext("2d"), qrUrl(m), 0, 0, px, "#000", "#fff", 4, "M"); return cv; }
+const issueQr = (ms, force) => { const L = members(); let n = 0; ms.forEach(m => { const x = L.find(v => v.id === m.id); if (x && (force || !x.qr)) { x.qr = rnd(14); x.qrAt = Date.now(); m.qr = x.qr; n++; } else if (x) m.qr = x.qr; }); if (n) db.set("members", L); return n; };
+const crcT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = crcT[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+const makeZip = files => {
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0; const u16 = n => [n & 255, (n >> 8) & 255], u32 = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+  files.forEach(f => { const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const lh = new Uint8Array([0x50, 0x4b, 3, 4, 20, 0, 0, 8, 0, 0, 0, 0, 0x21, 0, ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nm.length), 0, 0]);
+    parts.push(lh, nm, f.data);
+    cd.push(new Uint8Array([0x50, 0x4b, 1, 2, 20, 0, 20, 0, 0, 8, 0, 0, 0, 0, 0x21, 0, ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nm.length), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, ...u32(off)]), nm);
+    off += lh.length + nm.length + sz; });
+  const cdSize = cd.reduce((s, b) => s + b.length, 0);
+  return new Blob([...parts, ...cd, new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(off), 0, 0])], { type: "application/zip" });
 };
-// A4 sheet at 300 dpi: 2 columns x 4 rows of 85.6 x 54 mm cards
-async function sheetPages(ms, withBack, onp) {
-  const PW = 2480, PH = 3508, gx = 94, gy = 71, x0 = Math.round((PW - (CW * 2 + gx)) / 2), y0 = Math.round((PH - (CH * 4 + gy * 3)) / 2), pages = [];
-  const cards = []; for (let i = 0; i < ms.length; i++) { cards.push({ f: await drawCard(ms[i], "front"), b: withBack ? await drawCard(ms[i], "back") : null }); onp && onp(i + 1, ms.length); }
-  for (let s = 0; s < cards.length; s += 8) for (const side of withBack ? ["f", "b"] : ["f"]) {
-    const cv = document.createElement("canvas"); cv.width = PW; cv.height = PH; const c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, PW, PH);
-    cards.slice(s, s + 8).forEach((k, j) => { let col = j % 2; if (side === "b") col = 1 - col; const x = x0 + col * (CW + gx), y = y0 + Math.floor(j / 2) * (CH + gy); c.drawImage(k[side], x, y); c.strokeStyle = "#bbb"; c.lineWidth = 2; c.strokeRect(x, y, CW, CH); });
-    const b = await blobOf(cv, "image/jpeg", .92); pages.push({ w: PW, h: PH, data: new Uint8Array(await b.arrayBuffer()) });
-  }
-  return pages;
-}
-const issueQr = (ms, force) => { const L = members(); let n = 0; ms.forEach(m => { const x = L.find(v => v.id === m.id); if (x && (force || !x.qr)) { x.qr = rnd(14); x.qrAt = Date.now(); m.qr = x.qr; n++; } }); if (n) db.set("members", L); return n; };
-let cSel = new Set(), cQ = "", cD = "all", cBack = true, cPrev = null;
+const SORTS = { name: byName, roll: (a, b) => (parseInt(a.roll, 10) || 0) - (parseInt(b.roll, 10) || 0) || byName(a, b), id: (a, b) => String(a.sid).localeCompare(String(b.sid)), cls: (a, b) => (parseInt(a.cls, 10) || 0) - (parseInt(b.cls, 10) || 0) || (parseInt(a.roll, 10) || 0) - (parseInt(b.roll, 10) || 0) };
+let cSel = new Set(), cQ = "", cD = "all", cSort = "name";
 R["p-cards"] = pg => {
-  const ms = members().filter(m => m.status === "approved").sort(byName), q = cQ.toLowerCase(), shown = ms.filter(m => (cD === "all" || deptOf(m) === cD) && (!q || `${m.name} ${m.sid} ${m.roll}`.toLowerCase().includes(q)));
-  pg.innerHTML = `<header class="ph"><h2>Print ID cards</h2><p class="lead">Select members, then download a PDF (8 cards on each A4 page) or print. Each card has a QR code that panelists scan to mark attendance.</p></header>
-  <div class="panel form"><label class="srch">${ic("search")}<input id="cQ" placeholder="Search name, ID or roll" value="${esc(cQ)}"></label><div class="two"><label>Department<select id="cD"><option value="all">All</option>${Object.keys(CONFIG.depts).map(d => `<option ${cD === d ? "selected" : ""}>${d}</option>`).join("")}</select></label><label class="chk"><input type="checkbox" id="cBk" ${cBack ? "checked" : ""}> Include the back side</label></div>
+  const all = members().filter(m => m.status === "approved"), q = cQ.toLowerCase(), shown = all.filter(m => (cD === "all" || deptOf(m) === cD) && (!q || `${m.name} ${m.sid} ${m.roll}`.toLowerCase().includes(q))).sort(SORTS[cSort]);
+  pg.innerHTML = `<header class="ph"><h2>Member QR codes</h2><p class="lead">Download the QR code of every member. Each file is named by roll, name and ID, so you can put it on your own ID card design. Scanning a QR marks the member's attendance.</p></header>
+  <div class="panel form"><label class="srch">${ic("search")}<input id="cQ" placeholder="Search name, ID or roll" value="${esc(cQ)}"></label><div class="two"><label>Department<select id="cD"><option value="all">All</option>${Object.keys(CONFIG.depts).map(d => `<option ${cD === d ? "selected" : ""}>${d}</option>`).join("")}</select></label><label>Order by<select id="cS">${[["name", "Name"], ["roll", "Roll"], ["id", "ID number"], ["cls", "Class, then roll"]].map(([v, t]) => `<option value="${v}" ${cSort === v ? "selected" : ""}>${t}</option>`).join("")}</select></label></div>
   <div class="btns row"><button class="btn ghost sm" id="cAll">Select all shown (${shown.length})</button><button class="btn ghost sm" id="cNone">Clear</button></div></div>
-  <div class="btns row"><button class="btn primary" id="cPdf">${ic("id")} Download PDF (${cSel.size})</button><button class="btn ghost" id="cPrint">Print (${cSel.size})</button></div><p id="cMsg" class="muted small"></p>
-  <div id="cPrev"></div>
-  <h3 class="sh">Members (${shown.length})</h3>${shown.map(m => `<div class="row2"><label class="chk"><input type="checkbox" data-s="${esc(m.id)}" ${cSel.has(m.id) ? "checked" : ""}> <span><b>${esc(m.name)}</b><br><small class="muted">ID ${esc(m.sid)} · Roll ${esc(m.roll)} · Class ${esc(m.cls)} · ${m.qr ? "QR ready" : "QR not made yet"}</small></span></label><button data-p="${esc(m.id)}">Preview</button></div>`).join("") || '<p class="muted">No members found.</p>'}`;
-  const chosen = () => ms.filter(m => cSel.has(m.id)), msg2 = t => { $("#cMsg").textContent = t; };
-  $("#cQ").oninput = e => { cQ = e.target.value; R["p-cards"](pg); const i = $("#cQ"); i.focus(); i.setSelectionRange(99, 99); }; $("#cD").onchange = e => { cD = e.target.value; R["p-cards"](pg); }; $("#cBk").onchange = e => { cBack = e.target.checked; };
+  <div class="btns row"><button class="btn primary" id="cZip">${ic("scan")} Download selected (ZIP, ${cSel.size})</button></div><p id="cMsg" class="muted small"></p><div id="cPrev"></div>
+  <h3 class="sh">Members (${shown.length})</h3>${shown.map(m => `<div class="row2"><label class="chk"><input type="checkbox" data-s="${esc(m.id)}" ${cSel.has(m.id) ? "checked" : ""}> <span><b>${esc(m.name)}</b><br><small class="muted">Roll ${esc(m.roll)} · ID ${esc(m.sid)} · Class ${esc(m.cls)} · ${m.qr ? "QR ready" : "QR not made yet"}</small></span></label><button data-p="${esc(m.id)}">View</button></div>`).join("") || '<p class="muted">No members found.</p>'}`;
+  const msg2 = t => { $("#cMsg").textContent = t; };
+  $("#cQ").oninput = e => { cQ = e.target.value; R["p-cards"](pg); const i = $("#cQ"); i.focus(); i.setSelectionRange(99, 99); }; $("#cD").onchange = e => { cD = e.target.value; R["p-cards"](pg); }; $("#cS").onchange = e => { cSort = e.target.value; R["p-cards"](pg); };
   $("#cAll").onclick = () => { shown.forEach(m => cSel.add(m.id)); R["p-cards"](pg); }; $("#cNone").onclick = () => { cSel.clear(); R["p-cards"](pg); };
-  pg.onchange = e => { const s = e.target.closest("[data-s]"); if (s) { s.checked ? cSel.add(s.dataset.s) : cSel.delete(s.dataset.s); $("#cPdf").lastChild.textContent = ` Download PDF (${cSel.size})`; $("#cPrint").textContent = `Print (${cSel.size})`; } };
-  const preview = async m => { issueQr([m]); cPrev = m.id; $("#cPrev").innerHTML = `<div class="panel"><h3>${esc(m.name)}</h3><div class="cpv"></div><div class="btns row"><button class="btn ghost sm" id="pvF">Front (PNG)</button><button class="btn ghost sm" id="pvB">Back (PNG)</button><button class="btn ghost sm" id="pvR">Make a new QR (old card stops working)</button></div></div>`;
-    const f = await drawCard(m, "front"), b = await drawCard(m, "back"); [f, b].forEach(cv => { cv.className = "cardpv"; $(".cpv").appendChild(cv); });
-    $("#pvF").onclick = async () => dl(await blobOf(f), `ssacitc-card-${m.sid}-front.png`); $("#pvB").onclick = async () => dl(await blobOf(b), `ssacitc-card-${m.sid}-back.png`);
-    $("#pvR").onclick = () => { if (confirm("Make a new QR for this member? The old printed card will stop working.")) { issueQr([m], true); toast("New QR made"); preview(m); } }; $("#cPrev").scrollIntoView({ behavior: "smooth", block: "nearest" }); };
-  pg.onclick = e => { const p = e.target.closest("[data-p]"); if (p) preview(ms.find(m => m.id === p.dataset.p)); };
-  $("#cPdf").onclick = async () => { const L = chosen(); if (!L.length) return toast("Select at least one member"); issueQr(L); $("#cPdf").disabled = true;
-    try { const pages = await sheetPages(L, cBack, (i, n) => msg2(`Making cards ${i}/${n}…`)); dl(makePdf(pages), `ssacitc-id-cards-${todayStr()}.pdf`); msg2(`Done. ${L.length} card(s), ${pages.length} page(s).`); } catch (er) { console.error(er); msg2("Could not make the PDF."); } $("#cPdf").disabled = false; };
-  $("#cPrint").onclick = async () => { const L = chosen(); if (!L.length) return toast("Select at least one member"); issueQr(L); msg2("Preparing…");
-    const pages = []; for (const m of L) { pages.push(await blobOf(await drawCard(m, "front"))); if (cBack) pages.push(await blobOf(await drawCard(m, "back"))); }
-    const sh = document.createElement("div"); sh.id = "printSheet"; sh.innerHTML = pages.map(b => `<img src="${URL.createObjectURL(b)}" alt="">`).join(""); document.body.appendChild(sh);
-    msg2(""); setTimeout(() => { window.print(); setTimeout(() => sh.remove(), 1500); }, 400); };
+  pg.onchange = e => { const s = e.target.closest("[data-s]"); if (s) { s.checked ? cSel.add(s.dataset.s) : cSel.delete(s.dataset.s); $("#cZip").lastChild.textContent = ` Download selected (ZIP, ${cSel.size})`; } };
+  const preview = async m => { issueQr([m]); $("#cPrev").innerHTML = `<div class="panel"><h3>${esc(m.name)}</h3><p class="muted small">Roll ${esc(m.roll)} · ID ${esc(m.sid)}</p><div class="cpv"></div><div class="btns row"><button class="btn primary sm" id="pvD">Download PNG</button><button class="btn ghost sm" id="pvR">Make a new QR (the old one stops working)</button></div><p class="muted small">File name: ${esc(qrFile(m))}</p></div>`;
+    const cv = await qrCanvas(m, 420); cv.className = "qrpv"; $(".cpv").appendChild(cv); $("#pvD").onclick = async () => dl(await blobOf(await qrCanvas(m)), qrFile(m));
+    $("#pvR").onclick = () => { if (confirm("Make a new QR for this member? Anything already printed with the old QR will stop working.")) { issueQr([m], true); toast("New QR made"); preview(m); } }; $("#cPrev").scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+  pg.onclick = e => { const p = e.target.closest("[data-p]"); if (p) preview(all.find(m => m.id === p.dataset.p)); };
+  $("#cZip").onclick = async () => { const L = all.filter(m => cSel.has(m.id)).sort(SORTS[cSort]); if (!L.length) return toast("Select at least one member"); issueQr(L); $("#cZip").disabled = true;
+    try { const files = [], enc = new TextEncoder(); for (let i = 0; i < L.length; i++) { files.push({ name: qrFile(L[i]), data: new Uint8Array(await (await blobOf(await qrCanvas(L[i]))).arrayBuffer()) }); msg2(`Making QR codes ${i + 1}/${L.length}…`); }
+      const q2 = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`; files.push({ name: "qr-list.csv", data: enc.encode("\ufeff" + ["Roll,Name,ID,Class,Department,Section,File", ...L.map(m => [m.roll, m.name, m.sid, m.cls, deptOf(m), m.learn, qrFile(m)].map(q2).join(","))].join("\r\n")) });
+      dl(makeZip(files), `ssacitc-qr-codes-${todayStr()}.zip`); msg2(`Done. ${L.length} QR code(s) and qr-list.csv are in the ZIP.`); } catch (er) { console.error(er); msg2("Could not make the ZIP."); } $("#cZip").disabled = false; };
 };
 
 // ---------- scan a card: mark attendance ----------
@@ -995,13 +1045,13 @@ R["m-profile"] = pg => {
   const dt = pg.querySelector("dl.kv"); if (dt) dt.insertAdjacentHTML("beforeend", `<dt>Birth date</dt><dd>${birthLabel(m.birth)}</dd>`);
   const soc = socialsHtml(m);
   const form = `<form id="meF" class="panel form"><h3>Edit my profile</h3><div class="two"><label>Mobile (WhatsApp)<input name="phone" type="tel" required value="${esc(m.phone)}"></label><label>Email<input name="email" type="email" required value="${esc(m.email)}"></label></div><label>Birth date<input name="birth" type="date" required value="${esc(m.birth || "")}" max="${todayStr()}"></label><label>Short bio<textarea name="bio" rows="3" maxlength="160">${esc(m.bio)}</textarea></label>${socInputs(m)}<div class="btns row"><button class="btn primary">Save</button><button type="button" class="btn ghost" id="meC">Cancel</button></div></form>`;
-  const card = `<div class="panel"><h3>My ID card</h3>${m.qr ? '<div class="cpv"></div><div class="btns row"><button class="btn ghost sm" id="mcF">Download front (PNG)</button><button class="btn ghost sm" id="mcB">Download back (PNG)</button></div><p class="muted small">Keep your card safe. Panelists scan the QR to mark your attendance.</p>' : '<p class="muted">Your ID card has not been made yet. Ask a panelist to make it.</p>'}</div>`;
+  const card = `<div class="panel"><h3>My QR code</h3>${m.qr ? '<div class="cpv"></div><div class="btns row"><button class="btn ghost sm" id="mqD">Download my QR (PNG)</button></div><p class="muted small">This QR marks your attendance. Do not share a picture of it with others.</p>' : '<p class="muted">Your QR code has not been made yet. Ask a panelist.</p>'}</div>`;
   me.insertAdjacentHTML("afterend", (m.birth ? "" : `<div class="panel warnp"><b>Add your birth date.</b> The club posts a birthday wish for you on your special day. <button class="btn primary sm" id="meB">Add it now</button></div>`) + (soc ? `<div class="socs center">${soc}</div>` : "") + (editM ? form : `<div class="btns row"><button class="btn ghost sm" id="meE">Edit my profile</button></div>`) + card);
   const open = () => { editM = true; R["m-profile"](pg); }; if ($("#meE")) $("#meE").onclick = open; if ($("#meB")) $("#meB").onclick = open;
   if (editM) { $("#meC").onclick = () => { editM = false; R["m-profile"](pg); };
     $("#meF").onsubmit = e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target)); if (!okBirth(d.birth)) return toast("Please enter a real birth date."); const L = members(), x = L.find(v => v.id === m.id);
       Object.assign(x, { phone: d.phone.trim().slice(0, 20), phone10: dg(d.phone), email: d.email.trim().toLowerCase().slice(0, 120), birth: d.birth, bio: (d.bio || "").trim().slice(0, 160), fb: cleanUrl(d.fb), ig: cleanUrl(d.ig), yt: cleanUrl(d.yt), tw: cleanUrl(d.tw) }); db.set("members", L); editM = false; toast("Profile saved"); R["m-profile"](pg); }; }
-  if (m.qr && $(".cpv")) (async () => { const f = await drawCard(m, "front"), b = await drawCard(m, "back"); [f, b].forEach(cv => { cv.className = "cardpv"; $(".cpv").appendChild(cv); }); $("#mcF").onclick = async () => dl(await blobOf(f), `my-ssacitc-card-front.png`); $("#mcB").onclick = async () => dl(await blobOf(b), `my-ssacitc-card-back.png`); })();
+  if (m.qr && $(".cpv")) (async () => { const cv = await qrCanvas(m, 360); cv.className = "qrpv"; $(".cpv").appendChild(cv); $("#mqD").onclick = async () => dl(await blobOf(await qrCanvas(m)), qrFile(m)); })();
 };
 const _mHome = R["m-home"];
 R["m-home"] = pg => { _mHome(pg); const m = curM(); if (!m) return; const bits = (m.birth && String(m.birth).slice(5) === todayStr().slice(5) ? `<div class="panel bday"><b>🎂 Happy Birthday, ${esc(m.name.split(" ")[0])}!</b><br>The whole SSACITC family wishes you a wonderful year ahead.</div>` : "") + (!m.birth ? `<div class="panel warnp"><b>Add your birth date.</b> The club posts a birthday wish on your special day. <a class="btn primary sm" href="#m-profile">Open my profile</a></div>` : ""); if (bits) pg.insertAdjacentHTML("afterbegin", bits); };
@@ -1032,7 +1082,7 @@ R["p-member"] = pg => {
   const kv = pg.querySelector("dl.kv"); if (kv) kv.innerHTML = `<dt>Name</dt><dd>${esc(m.name)}</dd><dt>ID number</dt><dd>${esc(m.sid)}</dd><dt>Class / Roll</dt><dd>${esc(m.cls)} / ${esc(m.roll)}</dd><dt>Department</dt><dd>${esc(deptOf(m))}${dsec}</dd><dt>Mobile</dt><dd>${esc(m.phone)}</dd><dt>Email</dt><dd>${esc(m.email)}</dd><dt>Birth date</dt><dd>${birthLabel(m.birth)}${age !== null && age > 0 ? " (" + age + " years)" : ""}</dd><dt>Member since</dt><dd>${m.at ? new Date(m.at).toLocaleDateString("en-GB") : "—"}</dd>${m.bio ? `<dt>Bio</dt><dd>${esc(m.bio)}</dd>` : ""}`;
   const pm = perf(L), bar = `<div class="panel"><h3>Performance</h3><div class="bar"><i style="width:${pm || 0}%"></i></div><p class="muted small">${pm === null ? "No record yet." : pm + "% (from attendance, tests and tasks). Only panelists can change it."}</p></div>`;
   const rc = pg.querySelector("form#rcF"); if (rc) rc.insertAdjacentHTML("beforebegin", bar);
-  if (can("members")) pg.insertAdjacentHTML("beforeend", `<div class="btns row"><button class="btn ghost sm" id="mvCard">${ic("id")} Make ID card</button></div>`), $("#mvCard").onclick = () => { cSel = new Set([m.id]); go("p-cards"); };
+  if (can("members")) pg.insertAdjacentHTML("beforeend", `<div class="btns row"><button class="btn ghost sm" id="mvCard">${ic("scan")} QR code</button></div>`), $("#mvCard").onclick = () => { cSel = new Set([m.id]); go("p-cards"); };
 };
 
 // ---------- birthday posts ----------
@@ -1045,7 +1095,7 @@ function birthdayCheck() {
 }
 
 const PGP = { "p-post": ["notice"], "p-requests": ["members"], "p-roster": ["members"], "p-members": ["members"], "p-attend": ["attendance"], "p-fees": ["fee"], "p-rank": ["ranking"], "p-qa": ["qa"], "p-videos": ["videos"], "p-projects": ["projects"], "p-gallery": ["gallery"], "p-cards": ["members"], "p-scan": ["attendance"], "p-depts": ["members", "progress", "attendance", "fee"], "p-member": ["members", "progress", "attendance", "fee"] };
-const PTABS = [["p-home", "Home"], ["p-post", "Notice & Post", ["notice"]], ["p-feed", "Feed"], ["p-requests", "Requests", ["members"]], ["p-attend", "Attendance", ["attendance"]], ["p-scan", "Scan attendance", ["attendance"]], ["p-attlist", "Attendance list"], ["p-fees", "Fees", ["fee"]], ["p-depts", "Members & records", PGP["p-depts"]], ["p-rank", "Ranking", ["ranking"]], ["p-qa", "Questions", ["qa"]], ["p-videos", "Videos", ["videos"]], ["p-projects", "Projects", ["projects"]], ["p-gallery", "Gallery", ["gallery"]], ["p-roster", "Add members", ["members"]], ["p-members", "All members", ["members"]], ["p-cards", "Print ID cards", ["members"]], ["p-committee", "Community", "admin"], ["p-record", "My record"], ["p-me", "My profile"], ["p-about", "About SSACITC"]];
+const PTABS = [["p-home", "Home"], ["p-post", "Notice & Post", ["notice"]], ["p-feed", "Feed"], ["p-requests", "Requests", ["members"]], ["p-attend", "Attendance", ["attendance"]], ["p-scan", "Scan attendance", ["attendance"]], ["p-attlist", "Attendance list"], ["p-fees", "Fees", ["fee"]], ["p-depts", "Members & records", PGP["p-depts"]], ["p-rank", "Ranking", ["ranking"]], ["p-qa", "Questions", ["qa"]], ["p-videos", "Videos", ["videos"]], ["p-projects", "Projects", ["projects"]], ["p-gallery", "Gallery", ["gallery"]], ["p-roster", "Add members", ["members"]], ["p-members", "All members", ["members"]], ["p-cards", "Member QR codes", ["members"]], ["p-committee", "Community", "admin"], ["p-record", "My record"], ["p-me", "My profile"], ["p-about", "About SSACITC"]];
 
 // ---------- menu, router, back button ----------
 $("#menuBtn").onclick = () => { const o = $("#nav").classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", o); };
@@ -1086,7 +1136,7 @@ addEventListener("hashchange", () => { if (authState.ready) route(); });
 // ---------- live data + sign-in state ----------
 let unsubs = [];
 const sub = (k, q) => unsubs.push(onSnapshot(q, snap => { cache[k] = snap.docs.map(d => ({ ...d.data(), id: d.id })); if (k === "members" || k === "notices") bdSoon(); refresh(); }, e => console.warn(k, e.code)));
-const subStaff = () => { sub("members", collection(fs, "members")); if (can("members")) sub("roster", collection(fs, "roster")); sub("notices", collection(fs, "notices")); sub("formal", collection(fs, "formal")); sub("notifs", query(collection(fs, "notifs"), where("to", "==", "p"))); sub("records", collection(fs, "records")); sub("dposts", collection(fs, "dposts")); sub("attlist", collection(fs, "attlist")); if (can("qa")) sub("qall", collection(fs, "questions")); };
+const subStaff = () => { sub("members", collection(fs, "members")); if (can("members")) sub("roster", collection(fs, "roster")); sub("notices", collection(fs, "notices")); sub("formal", collection(fs, "formal")); sub("notifs", query(collection(fs, "notifs"), where("to", "==", "p"))); sub("records", collection(fs, "records")); sub("dposts", collection(fs, "dposts")); sub("attlist", collection(fs, "attlist")); sub("feeitems", collection(fs, "feeitems")); if (can("qa")) sub("qall", collection(fs, "questions")); };
 PUB.forEach(k => onSnapshot(k === "qa" ? query(collection(fs, "questions"), where("answered", "==", true)) : collection(fs, k), snap => { cache[k] = snap.docs.map(d => ({ ...d.data(), id: d.id })); if (k === "settings") { const a = $("main>section.active"); if (a && a.id === "register" && regShown !== regOpen()) R.register(a); } refresh(); }, e => console.warn(k, e.code)));
 const LIVE = ["home", "teachers", "executive", "organizing", "gallery", "p-home", "m-home", "m-profile", "m-feed", "p-feed", "m-notices", "notices", "p-requests", "p-roster", "p-members", "p-me", "ranking", "m-dept", "m-record", "p-depts", "p-member", "p-record", "contact", "projects", "p-qa", "m-attend", "m-fees", "m-attlist", "p-attlist", "p-videos", "p-projects", "joinus"];
 function refresh(full) {
@@ -1121,7 +1171,7 @@ onAuthStateChanged(auth, async user => {
         unsubs.push(onSnapshot(doc(fs, "members", user.uid), s => {
           const m = s.exists() ? { ...s.data(), id: s.id } : null, was = authState.role;
           cache.members = m ? [m] : []; authState.unmapped = !m; authState.pending = m && m.status !== "approved" ? m.status : null; authState.role = m && m.status === "approved" ? "m" : null; authState.settled = true;
-          if (authState.role === "m" && was !== "m") { sub("notices", collection(fs, "notices")); sub("formal", collection(fs, "formal")); sub("notifs", query(collection(fs, "notifs"), where("to", "==", user.uid))); sub("dposts", collection(fs, "dposts")); sub("attlist", collection(fs, "attlist")); sub("records", query(collection(fs, "records"), where("sid", "==", user.uid))); }
+          if (authState.role === "m" && was !== "m") { sub("notices", collection(fs, "notices")); sub("formal", collection(fs, "formal")); sub("notifs", query(collection(fs, "notifs"), where("to", "==", user.uid))); sub("dposts", collection(fs, "dposts")); sub("attlist", collection(fs, "attlist")); sub("feeitems", collection(fs, "feeitems")); sub("records", query(collection(fs, "records"), where("sid", "==", user.uid))); }
           refresh(was !== authState.role);
         }, e => { authState.settled = true; console.warn(e.code); }));
       }
