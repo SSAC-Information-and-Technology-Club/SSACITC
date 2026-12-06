@@ -95,13 +95,8 @@ details.att summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:8px;align-ite
 .rcl{color:#7be3ee;text-decoration:underline;cursor:pointer;font-weight:700;font-size:14px}
 .fpanel .bad{color:#ff8fa5}
 .st{font-style:normal;font-weight:700;font-size:12px;padding:3px 10px;border-radius:99px}.st.paid{background:#2fbf8030;color:#7bf0b6}.st.due{background:#ff5a7a2a;color:#ff9db0}
-.sc{overflow-x:auto;margin-top:10px}.fxTab{width:100%;border-collapse:collapse;min-width:520px;font-size:14px}.fxTab th{text-align:right;color:#9fb0d8;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:10px 8px;border-bottom:1px solid #ffffff22}.fxTab th:first-child,.fxTab td:first-child{text-align:left}.fxTab td{text-align:right;padding:12px 8px;border-bottom:1px solid #ffffff12}.fxTab tr.tot td{font-weight:800;border-top:2px solid #ffffff44}
+.fxTab{width:100%;border-collapse:collapse;min-width:520px;font-size:14px}.fxTab th{text-align:right;color:#9fb0d8;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:10px 8px;border-bottom:1px solid #ffffff22}.fxTab th:first-child,.fxTab td:first-child{text-align:left}.fxTab td{text-align:right;padding:12px 8px;border-bottom:1px solid #ffffff12}.fxTab tr.tot td{font-weight:800;border-top:2px solid #ffffff44}
 .fsum{padding:14px 16px;border-radius:14px}.fsum.ok{background:#2fbf8020;border:1px solid #2fbf8077}.fsum.bad{background:#ff5a7a1c;border:1px solid #ff5a7a77}
-.cls{background:#fff;color:#111;border-radius:6px;padding:10px;font-size:14px;margin-top:6px}.cls .clh{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #1b8a3a;padding:6px 4px;font-size:17px}.cls .clb{border:0;background:none;color:#2b6fd6;font-weight:800;font-size:16px;cursor:pointer}
-.cls .clt{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;align-items:center}.cls .clt button{background:#0a2a10;color:#fff;border:0;padding:9px 14px;border-radius:6px 6px 0 0;font-weight:700;cursor:pointer;opacity:.75}.cls .clt button.on{opacity:1}.cly{margin-left:auto}.cly select{padding:6px;border-radius:6px;border:1px solid #bbb;background:#fff;color:#111}
-.cls .clx{margin:12px 0 6px;padding:8px 4px;border-bottom:3px solid #1b8a3a;font-size:15px;color:#111}
-.clTab{width:100%;border-collapse:collapse;min-width:640px;font-size:13px;color:#111}.clTab th{background:#f0f0f0;border:1px solid #cfcfcf;padding:9px 6px;font-size:12px;color:#111}.clTab td{border:1px solid #d6d6d6;padding:9px 6px;text-align:center;color:#111}.clTab tr:nth-child(odd) td{background:#fafafa}.clTab td.bad,.clTab .bad{color:#d33}.clTab td.ok{color:#1b8a3a}.clTab .bl{color:#1a1ad6;font-size:20px}.clTab .gr{color:#1b8a3a;font-size:20px}.clTab tr.tot td{background:#f3f3f3;font-weight:600}.clTab a{color:#1b8a3a;font-weight:800;cursor:pointer;text-decoration:underline}
-.cls small{display:block;margin-top:8px;color:#666}
 #rcpt{position:fixed;inset:0;z-index:400;background:#000b;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 10px}
 .rbox{position:relative;width:100%;max-width:820px;background:#111b44;border-radius:14px;padding:44px 12px 14px}.rx{position:absolute;right:10px;top:8px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;color:#000;font-size:22px;cursor:pointer}
 .rpaper{background:#fff;color:#000;padding:14px;font:13px/1.5 Arial,sans-serif}.rpaper *{color:#000}.rtop{display:flex;justify-content:space-between;font-weight:700}.rbadge{border:2px solid #000;padding:4px 8px;border-radius:6px;font-size:13px}
@@ -114,3 +109,31 @@ details.att summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:8px;align-ite
 .pst{padding:10px 18px;border-radius:99px;border:2px solid;font:800 14px inherit;cursor:pointer;min-width:84px}.pst.due{background:#ff5a7a22;border-color:#ff5a7a;color:#ffb3c1}.pst.paid{background:#2fbf8030;border-color:#2fbf80;color:#9bf5c9}
 .plist{margin-top:12px;border-top:1px solid #ffffff22;padding-top:6px}
 .qrpv{width:100%;max-width:340px;height:auto;border-radius:10px;background:#fff;margin:8px auto;display:block}
+
+/* table wrappers (the old name .sc is used by the site for something else) */
+.fscroll{display:block;width:100%!important;overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+.fscroll::-webkit-scrollbar{height:6px}.fscroll::-webkit-scrollbar-thumb{background:#7be3ee55;border-radius:9px}
+/* classic view, in the website colours */
+.cls{background:linear-gradient(160deg,#16244f,#0e1840);border:1px solid #7be3ee44;border-radius:20px;padding:16px;margin-top:12px;color:#e5ebff;box-shadow:0 14px 40px #0006}
+.cls .clh{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 12px;border-bottom:2px solid transparent;border-image:linear-gradient(90deg,#7be3ee,#a78bfa) 1;font-size:18px;letter-spacing:.04em}
+.cls .clb{border:1px solid #7be3ee88;background:#7be3ee14;color:#7be3ee;font-weight:800;font-size:14px;cursor:pointer;padding:7px 14px;border-radius:99px}
+.cls .clt{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.cls .clt button{background:#ffffff0c;color:#cdd9f7;border:1px solid #ffffff22;padding:9px 16px;border-radius:99px;font-weight:700;cursor:pointer}
+.cls .clt button.on{background:linear-gradient(90deg,#7be3ee,#a78bfa);color:#0a1030;border-color:transparent}
+.cly{margin-left:auto}.cly select{padding:7px 10px;border-radius:10px}
+.cls .clx{margin:16px 0 4px;padding:0 2px;font-size:14px;letter-spacing:.12em;color:#7be3ee}
+.clTab{width:100%;border-collapse:collapse;min-width:620px;font-size:14px;color:#e5ebff}
+.clTab th{background:#18214d;border:1px solid #ffffff22;padding:10px 8px;font-size:12px;letter-spacing:.06em;color:#9fb0d8;text-align:center;white-space:nowrap}
+.clTab td{border:1px solid #ffffff1c;padding:11px 8px;text-align:center;color:#e5ebff}
+.clTab tr:nth-child(even) td{background:#ffffff08}.clTab td:nth-child(2){text-align:left}
+.clTab td.bad,.clTab .bad{color:#ff8fa5}.clTab td.ok{color:#4be3a0}
+.clTab .bl{color:#7be3ee;font-size:20px}.clTab .gr{color:#4be3a0;font-size:20px}
+.clTab tr.tot td{background:#7be3ee14;font-weight:600;border-top:2px solid #7be3ee66}
+.clTab a{color:#7be3ee;font-weight:800;cursor:pointer;text-decoration:underline}
+.cls small{display:block;margin-top:10px;color:#9fb0d8}
+/* collect box on the panelist fees page */
+.fsrch{margin-top:10px}
+/* member avatars in lists: same size and ring for photos and initials */
+.av.sm{width:46px!important;height:46px!important;border:2px solid #7be3ee77!important;background:#223472!important;box-shadow:none}
+.av.sm .pic{left:-25%;top:-6%;right:auto;bottom:auto;width:150%;height:150%;background-size:cover;background-position:50% 8%;filter:brightness(1.18) contrast(1.05)}
+.av.sm .ini{font-size:16px!important;line-height:1;letter-spacing:-.02em}
